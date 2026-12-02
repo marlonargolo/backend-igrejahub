@@ -5,9 +5,14 @@ services:
     environment:
       POSTGRES_DB: igrejahub
       POSTGRES_USER: igrejahub
-      POSTGRES_PASSWORD: igrejahub123
-    ports:
-      - "5432:5432"
+      # Obrigatorio: sem valor padrao. Defina POSTGRES_PASSWORD num arquivo
+      # .env real no servidor (nunca commitado). Gere com: openssl rand -base64 32
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env do servidor}
+    # SEM "ports": o Postgres so precisa ser alcancado pelos outros containers
+    # da mesma rede docker (via hostname "postgres"), nunca pela internet.
+    # Publicar 5432 no host foi a causa da invasao anterior (porta aberta sem
+    # firewall). Para acessar o banco manualmente, use:
+    #   docker exec -it igrejahub-postgres psql -U igrejahub -d igrejahub
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -22,12 +27,17 @@ services:
   redis:
     image: redis:7.2.4-alpine
     container_name: igrejahub-redis
-    ports:
-      - "6379:6379"
+    # Obrigatorio: sem senha, o Redis exposto publicamente foi a causa raiz
+    # confirmada da invasao detectada pela Hostinger (botnets varrem a
+    # internet procurando Redis aberto na 6379 sem autenticacao para instalar
+    # mineradores de criptomoeda). Gere com: openssl rand -base64 32
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?defina REDIS_PASSWORD no .env do servidor}"]
+    # SEM "ports": mesmo motivo do Postgres acima — só os containers da rede
+    # interna precisam alcançar o Redis.
     volumes:
       - redis_data:/data
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ["CMD", "redis-cli", "--no-auth-warning", "-a", "${REDIS_PASSWORD:?}", "ping"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -45,12 +55,14 @@ services:
       - DB_PORT=5432
       - DB_NAME=igrejahub
       - DB_USER=igrejahub
-      - DB_PASSWORD=igrejahub123
+      - DB_PASSWORD=${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env do servidor}
       - REDIS_HOST=redis
       - REDIS_PORT=6379
-      # IMPORTANTE: substitua JWT_SECRET por um valor secreto real antes de ir a produção.
+      - REDIS_PASSWORD=${REDIS_PASSWORD:?defina REDIS_PASSWORD no .env do servidor}
+      # Obrigatorio: sem valor padrao. O valor antigo era publico neste
+      # repositorio — qualquer pessoa podia forjar tokens validos com ele.
       # Gere com: openssl rand -base64 64
-      - JWT_SECRET=${JWT_SECRET:-default-secret-key-change-in-production-very-long-secret-key-for-hs512}
+      - JWT_SECRET=${JWT_SECRET:?defina JWT_SECRET no .env do servidor}
       - JWT_ACCESS_EXPIRATION=900
       - JWT_REFRESH_EXPIRATION=604800
       - ROOT_EMAIL=${ROOT_EMAIL:-admin@igrejahub.com}
