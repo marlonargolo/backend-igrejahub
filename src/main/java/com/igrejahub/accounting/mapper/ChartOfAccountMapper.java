@@ -13,6 +13,11 @@ public class ChartOfAccountMapper {
         dto.setCode(entity.getCode());
         dto.setName(entity.getName());
         dto.setAccountType(entity.getAccountType());
+        dto.setParentId(entity.getParentId());
+        dto.setLevel(entity.getLevel());
+        dto.setNormalBalance(entity.getNormalBalance());
+        dto.setAnalytical(entity.getAnalytical());
+        dto.setActive(entity.getActive());
         return dto;
     }
 }

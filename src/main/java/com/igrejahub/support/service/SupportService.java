@@ -12,6 +12,7 @@ import com.igrejahub.support.entity.SupportMessage;
 import com.igrejahub.support.entity.SupportTicket;
 import com.igrejahub.support.repository.SupportMessageRepository;
 import com.igrejahub.support.repository.SupportTicketRepository;
+import com.igrejahub.users.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.Authentication;
@@ -47,6 +48,7 @@ public class SupportService {
     private final NotificationService notificationService;
     private final SecurityUtils securityUtils;
     private final ChurchRepository churchRepository;
+    private final UserRepository userRepository;
 
     // ── Identity helpers ──────────────────────────────────────────────────────
 
@@ -231,11 +233,14 @@ public class SupportService {
 
         String churchName = t.getChurchId() == null ? null
             : churchRepository.findById(t.getChurchId()).map(c -> c.getName()).orElse(null);
+        var user = userRepository.findById(t.getUserId()).orElse(null);
 
         return SupportTicketDto.builder()
             .id(t.getId())
             .organizationId(t.getOrganizationId())
             .userId(t.getUserId())
+            .userEmail(user != null ? user.getEmail() : null)
+            .userName(user != null ? user.getName() : null)
             .title(t.getTitle())
             .category(t.getCategory())
             .priority(t.getPriority())

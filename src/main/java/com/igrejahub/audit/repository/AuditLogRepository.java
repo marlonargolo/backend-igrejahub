@@ -20,15 +20,27 @@ public interface AuditLogRepository extends BaseRepository<AuditLog, Long> {
 
     /**
      * Filtro combinado usado pela administração externa (ROOT): período, Igreja,
-     * usuário e tipo de ação, todos opcionais.
+     * usuário e tipo de ação, todos opcionais. Query nativa (não JPQL): um
+     * parâmetro nulo sem contexto de tipo (ex.: ":startDate IS NULL" sozinho)
+     * faz o Postgres falhar com "could not determine data type of parameter"
+     * — mesma família do bug já corrigido em MemberRepository. O cast
+     * explícito (::bigint/::text/::timestamp) só no lado do IS NULL, como já
+     * usado em AdminController, resolve o tipo sem quebrar a comparação.
      */
-    @Query("SELECT a FROM AuditLog a WHERE a.organizationId = :orgId " +
-           "AND (:churchId IS NULL OR a.churchId = :churchId) " +
-           "AND (:userId IS NULL OR a.userId = :userId) " +
-           "AND (:action IS NULL OR a.action = :action) " +
-           "AND (:startDate IS NULL OR a.createdAt >= :startDate) " +
-           "AND (:endDate IS NULL OR a.createdAt <= :endDate) " +
-           "ORDER BY a.createdAt DESC")
+    @Query(value = "SELECT * FROM audit_logs a WHERE a.organization_id = :orgId " +
+           "AND (CAST(:churchId AS bigint) IS NULL OR a.church_id = :churchId) " +
+           "AND (CAST(:userId AS bigint) IS NULL OR a.user_id = :userId) " +
+           "AND (CAST(:action AS text) IS NULL OR a.action = :action) " +
+           "AND (CAST(:startDate AS timestamp) IS NULL OR a.created_at >= :startDate) " +
+           "AND (CAST(:endDate AS timestamp) IS NULL OR a.created_at <= :endDate) " +
+           "ORDER BY a.created_at DESC",
+           countQuery = "SELECT count(*) FROM audit_logs a WHERE a.organization_id = :orgId " +
+           "AND (CAST(:churchId AS bigint) IS NULL OR a.church_id = :churchId) " +
+           "AND (CAST(:userId AS bigint) IS NULL OR a.user_id = :userId) " +
+           "AND (CAST(:action AS text) IS NULL OR a.action = :action) " +
+           "AND (CAST(:startDate AS timestamp) IS NULL OR a.created_at >= :startDate) " +
+           "AND (CAST(:endDate AS timestamp) IS NULL OR a.created_at <= :endDate)",
+           nativeQuery = true)
     Page<AuditLog> findByFilters(
         @Param("orgId") Long orgId,
         @Param("churchId") Long churchId,

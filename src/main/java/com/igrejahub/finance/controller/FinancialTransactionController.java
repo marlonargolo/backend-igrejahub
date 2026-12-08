@@ -71,7 +71,7 @@ public class FinancialTransactionController {
     }
 
     @PostMapping
-    @PreAuthorize("hasPermission(null, 'FINANCE_VIEW')")
+    @PreAuthorize("hasPermission(null, 'FINANCE_CREATE')")
     public ResponseEntity<ApiResponse<FinancialTransactionDto>> createTransaction(
             @Valid @RequestBody CreateTransactionRequest request) {
         return ResponseEntity.ok(ApiResponse.success(
@@ -79,7 +79,7 @@ public class FinancialTransactionController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasPermission(null, 'FINANCE_VIEW')")
+    @PreAuthorize("hasPermission(null, 'FINANCE_UPDATE')")
     public ResponseEntity<ApiResponse<FinancialTransactionDto>> updateTransaction(
             @PathVariable Long id, @Valid @RequestBody UpdateTransactionRequest request) {
         return ResponseEntity.ok(ApiResponse.success(
@@ -103,7 +103,7 @@ public class FinancialTransactionController {
     }
 
     @PostMapping(value = "/{id}/attachment", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @PreAuthorize("hasPermission(null, 'FINANCE_VIEW')")
+    @PreAuthorize("hasPermission(null, 'FINANCE_UPDATE')")
     public ResponseEntity<ApiResponse<Map<String, String>>> uploadAttachment(
             @PathVariable Long id, @RequestParam("file") MultipartFile file) throws IOException {
         String ext = file.getOriginalFilename() != null
@@ -111,7 +111,7 @@ public class FinancialTransactionController {
             ? file.getOriginalFilename().substring(file.getOriginalFilename().lastIndexOf("."))
             : ".bin";
         String filename = "attachment_" + UUID.randomUUID() + ext;
-        Path dir = Paths.get("/uploads/finance");
+        Path dir = Paths.get("/app/uploads/finance");
         Files.createDirectories(dir);
         file.transferTo(dir.resolve(filename));
         String url = "/uploads/finance/" + filename;
