@@ -54,7 +54,7 @@ public class FinancialAccountController {
     }
 
     @PostMapping
-    @PreAuthorize("hasPermission(null, 'FINANCE_MANAGE')")
+    @PreAuthorize("hasPermission(null, 'FINANCE_CREATE')")
     public ResponseEntity<ApiResponse<FinancialAccountDto>> createAccount(@RequestBody Map<String, Object> body) {
         var dto = accountService.createAccount(
                 (String) body.get("name"),
@@ -68,7 +68,7 @@ public class FinancialAccountController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasPermission(null, 'FINANCE_MANAGE')")
+    @PreAuthorize("hasPermission(null, 'FINANCE_UPDATE')")
     public ResponseEntity<ApiResponse<FinancialAccountDto>> updateAccount(
             @PathVariable Long id, @RequestBody Map<String, Object> body) {
         Boolean active = body.get("active") != null ? (Boolean) body.get("active") : null;
@@ -79,7 +79,7 @@ public class FinancialAccountController {
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasPermission(null, 'FINANCE_MANAGE')")
+    @PreAuthorize("hasPermission(null, 'FINANCE_UPDATE')")
     public ResponseEntity<ApiResponse<Void>> deleteAccount(@PathVariable Long id) {
         accountService.deleteAccount(id);
         return ResponseEntity.ok(ApiResponse.success());

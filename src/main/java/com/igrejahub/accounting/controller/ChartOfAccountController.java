@@ -35,7 +35,7 @@ public class ChartOfAccountController {
     }
 
     @PostMapping
-    @PreAuthorize("hasPermission(null, 'ACCOUNTING_MANAGE')")
+    @PreAuthorize("hasPermission(null, 'ACCOUNTING_CREATE')")
     public ResponseEntity<ApiResponse<ChartOfAccountDto>> createAccount(@RequestBody Map<String, Object> body) {
         var dto = accountService.createAccount(
                 (String) body.get("code"),
@@ -48,7 +48,7 @@ public class ChartOfAccountController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasPermission(null, 'ACCOUNTING_MANAGE')")
+    @PreAuthorize("hasPermission(null, 'ACCOUNTING_UPDATE')")
     public ResponseEntity<ApiResponse<ChartOfAccountDto>> updateAccount(
             @PathVariable Long id, @RequestBody Map<String, Object> body) {
         Boolean active = body.get("active") != null ? (Boolean) body.get("active") : null;
@@ -57,7 +57,7 @@ public class ChartOfAccountController {
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasPermission(null, 'ACCOUNTING_MANAGE')")
+    @PreAuthorize("hasPermission(null, 'ACCOUNTING_UPDATE')")
     public ResponseEntity<ApiResponse<Void>> deleteAccount(@PathVariable Long id) {
         accountService.deleteAccount(id);
         return ResponseEntity.ok(ApiResponse.success());

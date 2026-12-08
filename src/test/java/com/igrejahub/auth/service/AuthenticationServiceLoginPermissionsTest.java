@@ -11,8 +11,10 @@ import com.igrejahub.security.UserPrincipal;
 import com.igrejahub.security.service.CustomUserDetailsService;
 import com.igrejahub.security.service.RateLimitingService;
 import com.igrejahub.security.service.TokenBlacklistService;
+import com.igrejahub.modules.service.ModuleService;
 import com.igrejahub.users.entity.User;
 import com.igrejahub.users.repository.UserRepository;
+import com.igrejahub.users.service.UserService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -47,13 +49,15 @@ class AuthenticationServiceLoginPermissionsTest {
     @Mock private RoleRepository roleRepository;
     @Mock private PasswordEncoder passwordEncoder;
     @Mock private CustomUserDetailsService userDetailsService;
+    @Mock private UserService userService;
+    @Mock private ModuleService moduleService;
 
     @Test
     void login_usesMergedPermissionsFromUserDetailsService_notRoleOnly() {
         AuthenticationService service = new AuthenticationService(
             authenticationManager, jwtService, userRepository, organizationRepository,
             rateLimitingService, tokenBlacklistService, new ApplicationProperties(),
-            roleRepository, passwordEncoder, userDetailsService);
+            roleRepository, passwordEncoder, userDetailsService, userService, moduleService);
 
         User user = new User();
         user.setId(1L);

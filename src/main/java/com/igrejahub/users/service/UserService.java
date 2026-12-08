@@ -115,6 +115,7 @@ public class UserService {
         user.setOrganizationId(orgId);
         user.setActive(request.getActive() != null ? request.getActive() : true);
         user.setVerified(false);
+        user.setAccessMainChurch(true);
 
         Long callerCongId  = TenantContext.getCurrentCongregationId();
         boolean rootGlobal = securityUtils.isRoot() && securityUtils.canViewAll();

@@ -33,7 +33,7 @@ public class FinancialTransferController {
     }
 
     @PostMapping
-    @PreAuthorize("hasPermission(null, 'FINANCE_MANAGE')")
+    @PreAuthorize("hasPermission(null, 'FINANCE_CREATE')")
     public ResponseEntity<ApiResponse<FinancialTransferDto>> createTransfer(@RequestBody Map<String, Object> body) {
         var dto = transferService.createTransfer(
                 Long.valueOf(body.get("fromAccountId").toString()),

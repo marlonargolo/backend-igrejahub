@@ -170,6 +170,7 @@ public class ChurchService {
         admin.setChurchId(church.getId());
         admin.setActive(true);
         admin.setVerified(false);
+        admin.setAccessMainChurch(true);
         admin.getRoles().add(adminRole);
         admin = userRepository.save(admin);
 
