@@ -41,26 +41,26 @@ public class JournalEntryController {
     }
 
     @PostMapping
-    @PreAuthorize("hasPermission(null, 'ACCOUNTING_MANAGE')")
+    @PreAuthorize("hasPermission(null, 'ACCOUNTING_CREATE')")
     public ResponseEntity<ApiResponse<JournalEntryDto>> createEntry(@Valid @RequestBody CreateJournalEntryRequest request) {
         return ResponseEntity.ok(ApiResponse.success(journalEntryService.createEntry(request)));
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasPermission(null, 'ACCOUNTING_MANAGE')")
+    @PreAuthorize("hasPermission(null, 'ACCOUNTING_UPDATE')")
     public ResponseEntity<ApiResponse<JournalEntryDto>> updateEntry(
             @PathVariable Long id, @Valid @RequestBody UpdateJournalEntryRequest request) {
         return ResponseEntity.ok(ApiResponse.success(journalEntryService.updateEntry(id, request)));
     }
 
     @PatchMapping("/{id}/post")
-    @PreAuthorize("hasPermission(null, 'ACCOUNTING_POST')")
+    @PreAuthorize("hasPermission(null, 'ACCOUNTING_ADMIN')")
     public ResponseEntity<ApiResponse<JournalEntryDto>> postEntry(@PathVariable Long id) {
         return ResponseEntity.ok(ApiResponse.success(journalEntryService.postEntry(id)));
     }
 
     @PatchMapping("/{id}/cancel")
-    @PreAuthorize("hasPermission(null, 'ACCOUNTING_POST')")
+    @PreAuthorize("hasPermission(null, 'ACCOUNTING_ADMIN')")
     public ResponseEntity<ApiResponse<JournalEntryDto>> cancelEntry(@PathVariable Long id) {
         return ResponseEntity.ok(ApiResponse.success(journalEntryService.cancelEntry(id)));
     }

@@ -5,6 +5,8 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import java.time.LocalDateTime;
 
 @Entity
@@ -28,6 +30,7 @@ public class ReportJob {
     private String format;
     @Column(name = "status", nullable = false, length = 20)
     @Builder.Default private String status = "PENDING";
+    @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "filters", columnDefinition = "jsonb")
     private Object filters;
     @Column(name = "file_url", length = 500)

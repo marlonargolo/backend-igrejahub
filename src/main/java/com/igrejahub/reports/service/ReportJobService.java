@@ -1,5 +1,6 @@
 package com.igrejahub.reports.service;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.igrejahub.common.exception.BusinessException;
 import com.igrejahub.common.exception.ResourceNotFoundException;
 import com.igrejahub.common.tenant.TenantContext;
@@ -29,6 +30,7 @@ public class ReportJobService {
     private final ReportJobRepository reportJobRepository;
     private final ReportJobMapper reportJobMapper;
     private final SecurityUtils securityUtils;
+    private final ObjectMapper objectMapper;
 
     public Page<ReportJobDto> getUserReports(Pageable pageable) {
         Long orgId = TenantContext.getCurrentTenant();
@@ -60,11 +62,29 @@ public class ReportJobService {
         report.setType(type.name());
         report.setFormat(format.name());
         report.setStatus(ReportStatus.PENDING.name());
-        report.setFilters(filters);
-        
+        report.setFilters(toJson(filters));
+
         report = reportJobRepository.save(report);
         processReportAsync(report.getId());
         return reportJobMapper.toDto(report);
+    }
+
+    /**
+     * filters é mapeado como Object (@JdbcTypeCode(SqlTypes.JSON)) para aceitar
+     * qualquer formato. O JacksonJsonFormatMapper do Hibernate, porém, trata
+     * um atributo java.lang.Object como "já é uma String JSON" — faz um cast
+     * direto em vez de serializar via Jackson — e quebra ao persistir um Map.
+     * Por isso serializamos explicitamente antes de setar no entity (mesmo
+     * ajuste já feito em AuditLogService/GlobalSettingsService).
+     */
+    private String toJson(Object value) {
+        if (value == null) return null;
+        try {
+            return objectMapper.writeValueAsString(value);
+        } catch (Exception e) {
+            log.warn("Falha ao serializar filtros do relatório para JSON: {}", e.getMessage());
+            return null;
+        }
     }
 
     @Async

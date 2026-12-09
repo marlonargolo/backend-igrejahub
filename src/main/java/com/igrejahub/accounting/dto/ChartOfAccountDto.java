@@ -8,4 +8,9 @@ public class ChartOfAccountDto {
     private String code;
     private String name;
     private String accountType;
+    private Long parentId;
+    private Integer level;
+    private String normalBalance;
+    private Boolean analytical;
+    private Boolean active;
 }

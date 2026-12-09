@@ -11,8 +11,10 @@ import com.igrejahub.security.UserPrincipal;
 import com.igrejahub.security.service.CustomUserDetailsService;
 import com.igrejahub.security.service.RateLimitingService;
 import com.igrejahub.security.service.TokenBlacklistService;
+import com.igrejahub.modules.service.ModuleService;
 import com.igrejahub.users.entity.User;
 import com.igrejahub.users.repository.UserRepository;
+import com.igrejahub.users.service.UserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -43,6 +45,8 @@ public class AuthenticationService {
     private final RoleRepository roleRepository;
     private final PasswordEncoder passwordEncoder;
     private final CustomUserDetailsService userDetailsService;
+    private final UserService userService;
+    private final ModuleService moduleService;
 
     private static final int MAX_FAILED_ATTEMPTS  = 5;
     private static final int LOCK_DURATION_MINUTES = 15;
@@ -144,6 +148,7 @@ public class AuthenticationService {
         user.setOrganizationId(organization.getId());
         user.setActive(true);
         user.setVerified(false);
+        user.setAccessMainChurch(true);
         user.setLastLoginAt(LocalDateTime.now());
         user.setLastLoginIp(ip);
         roleRepository.findByName("ADMIN").ifPresent(user.getRoles()::add);
@@ -193,6 +198,11 @@ public class AuthenticationService {
             .organizationName(organization != null ? organization.getName() : null)
             .churchId(user.getChurchId())
             .congregationId(user.getCongregationId())
+            .accessMainChurch(user.isAccessMainChurch())
+            // Sempre devolvido, independente de accessMainChurch: ver comentário
+            // equivalente em AuthController.getCurrentUser().
+            .linkedCongregationIds(userService.getOwnLinkedCongregationIds(user.getId()))
+            .enabledModules(moduleService.getEnabledModuleKeys(user.getChurchId()))
             .roles(user.getRoles().stream()
                 .map(r -> r.getName())
                 .collect(Collectors.toSet()))

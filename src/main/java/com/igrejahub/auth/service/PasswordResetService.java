@@ -26,10 +26,20 @@ public class PasswordResetService {
     private final PasswordEncoder passwordEncoder;
     private final RedisTemplate<String, String> redisTemplate;
 
+    /**
+     * Nunca revela se o email existe ou não: lançar erro só quando não existe
+     * permite enumerar usuários cadastrados (timing/response diferente por
+     * email) — vulnerabilidade clássica de OWASP. Para email desconhecido,
+     * simplesmente não faz nada e retorna normalmente, como se tivesse
+     * enviado o email.
+     */
     @Transactional
     public void sendResetPasswordEmail(String email) {
-        User user = userRepository.findByEmail(email)
-            .orElseThrow(() -> new BusinessException("Email não encontrado"));
+        User user = userRepository.findByEmail(email).orElse(null);
+        if (user == null) {
+            log.info("🔐 Pedido de reset de senha para email não cadastrado: {}", email);
+            return;
+        }
 
         String token = generateResetToken();
         redisTemplate.opsForValue().set(TOKEN_PREFIX + token, user.getEmail(), TOKEN_TTL);

@@ -1,5 +1,6 @@
 package com.igrejahub.audit.service;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.igrejahub.audit.repository.AuditLogRepository;
 import com.igrejahub.common.tenant.TenantContext;
 import com.igrejahub.security.SecurityUtils;
@@ -39,7 +40,7 @@ class AuditLogServiceResilienceTest {
     void clearContext() { TenantContext.clear(); }
 
     private AuditLogService newService() {
-        return new AuditLogService(auditLogRepository, securityUtils, transactionManager);
+        return new AuditLogService(auditLogRepository, securityUtils, transactionManager, new ObjectMapper());
     }
 
     @Test

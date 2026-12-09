@@ -75,7 +75,7 @@ public class MemberTransferService {
             Map.of("congregationId", String.valueOf(fromCongregationId)),
             Map.of("congregationId", String.valueOf(toCongregationId)));
 
-        return toDto(transfer, member.getName());
+        return enrichDto(transfer);
     }
 
     public Page<MemberTransferDto> listTransfers(Pageable pageable) {
@@ -111,10 +111,6 @@ public class MemberTransferService {
             : congregationRepository.findById(t.getToCongregationId())
                 .map(c -> c.getName()).orElse("—");
         return toDto(t, memberName, fromName, toName);
-    }
-
-    private MemberTransferDto toDto(MemberTransfer t, String memberName) {
-        return toDto(t, memberName, null, null);
     }
 
     private MemberTransferDto toDto(MemberTransfer t, String memberName, String fromName, String toName) {

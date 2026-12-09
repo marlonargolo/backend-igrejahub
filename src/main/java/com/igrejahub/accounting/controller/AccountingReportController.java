@@ -41,20 +41,20 @@ public class AccountingReportController {
     }
 
     @PostMapping("/periods")
-    @PreAuthorize("hasPermission(null, 'ACCOUNTING_MANAGE')")
+    @PreAuthorize("hasPermission(null, 'ACCOUNTING_ADMIN')")
     public ResponseEntity<ApiResponse<?>> createPeriod(@RequestBody Map<String, String> body) {
         return ResponseEntity.ok(ApiResponse.success(periodService.createPeriod(
                 body.get("name"), LocalDate.parse(body.get("startDate")), LocalDate.parse(body.get("endDate")))));
     }
 
     @PatchMapping("/periods/{id}/close")
-    @PreAuthorize("hasPermission(null, 'ACCOUNTING_CLOSE_PERIOD')")
+    @PreAuthorize("hasPermission(null, 'ACCOUNTING_ADMIN')")
     public ResponseEntity<ApiResponse<?>> closePeriod(@PathVariable Long id) {
         return ResponseEntity.ok(ApiResponse.success(periodService.closePeriod(id)));
     }
 
     @PatchMapping("/periods/{id}/reopen")
-    @PreAuthorize("hasPermission(null, 'ACCOUNTING_CLOSE_PERIOD')")
+    @PreAuthorize("hasPermission(null, 'ACCOUNTING_ADMIN')")
     public ResponseEntity<ApiResponse<?>> reopenPeriod(@PathVariable Long id) {
         return ResponseEntity.ok(ApiResponse.success(periodService.reopenPeriod(id)));
     }
