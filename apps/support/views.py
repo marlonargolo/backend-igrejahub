@@ -1,6 +1,5 @@
 from apps.audit.services import log_action
 from apps.common.exceptions import ResourceNotFoundException
-from apps.common.pagination import paginate
 from apps.common.responses import api_success
 from apps.common.tenant import TenantContext
 from apps.common.views import BaseAPIView
@@ -17,8 +16,10 @@ from .services import create_ticket, get_tickets_queryset
 
 class SupportTicketListView(BaseAPIView):
     def get(self, request):
+        """Contrato real do frontend (support.service.ts::list): array puro,
+        sem envelope de paginação."""
         qs = get_tickets_queryset(TenantContext.get_current_tenant()).order_by("-created_at")
-        return api_success(paginate(request, qs, SupportTicketDto))
+        return api_success(SupportTicketDto(qs, many=True).data)
 
     def post(self, request):
         serializer = CreateSupportTicketSerializer(data=request.data)

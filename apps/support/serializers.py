@@ -12,12 +12,16 @@ class SupportMessageDto(serializers.ModelSerializer):
 
 
 class SupportTicketDto(serializers.ModelSerializer):
+    """Contrato real do frontend (support.service.ts::SupportTicket): a
+    chave é `titulo`, não `title` (o campo do model continua `title`)."""
+
     organizationId = serializers.IntegerField(source="organization_id")
     userId = serializers.IntegerField(source="user_id")
     userEmail = serializers.SerializerMethodField()
     userName = serializers.SerializerMethodField()
     churchId = serializers.IntegerField(source="church_id", allow_null=True, required=False)
     churchName = serializers.SerializerMethodField()
+    titulo = serializers.CharField(source="title")
     criadoEm = serializers.DateTimeField(source="created_at")
     mensagens = serializers.SerializerMethodField()
 
@@ -25,7 +29,7 @@ class SupportTicketDto(serializers.ModelSerializer):
         model = SupportTicket
         fields = [
             "id", "organizationId", "userId", "userEmail", "userName", "churchId",
-            "churchName", "title", "category", "priority", "status", "criadoEm", "mensagens",
+            "churchName", "titulo", "category", "priority", "status", "criadoEm", "mensagens",
         ]
 
     def get_userEmail(self, obj):

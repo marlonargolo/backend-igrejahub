@@ -158,10 +158,13 @@ class AssetDetailView(BaseAPIView):
 
 
 class AssetWriteOffView(BaseAPIView):
+    """Contrato real do frontend (assets.service.ts::writeOff): POST com
+    `reason` no corpo (não PATCH com query param)."""
+
     permission_classes = [HasPermission("ASSET_DELETE")]
 
-    def patch(self, request, pk):
-        reason = request.query_params.get("reason")
+    def post(self, request, pk):
+        reason = request.data.get("reason")
         if not reason:
             raise BusinessException("Parâmetro obrigatório ausente: 'reason'")
         try:
