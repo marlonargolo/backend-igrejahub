@@ -39,7 +39,7 @@ class MemberDto(serializers.ModelSerializer):
 
 
 class CreateMemberSerializer(serializers.Serializer):
-    churchId = serializers.IntegerField(error_messages={"required": "Igreja é obrigatória"})
+    churchId = serializers.IntegerField(required=False, allow_null=True)
     congregationId = serializers.IntegerField(required=False, allow_null=True)
     name = serializers.CharField()
     email = serializers.CharField(required=False, allow_null=True, allow_blank=True)

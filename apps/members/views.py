@@ -1,7 +1,8 @@
-from apps.common.exceptions import ResourceNotFoundException
+from apps.common.exceptions import BusinessException, ResourceNotFoundException
 from apps.common.pagination import paginate
 from apps.common.permissions import HasPermission
 from apps.common.responses import api_success
+from apps.common.security import SecurityUtils
 from apps.common.tenant import TenantContext
 from apps.common.views import BaseAPIView
 
@@ -35,10 +36,22 @@ class MemberListView(BaseAPIView):
         serializer = CreateMemberSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
+
+        if SecurityUtils.can_view_all():
+            church_id = data.get("churchId")
+            if not church_id:
+                raise BusinessException("Selecione a Igreja para o membro.")
+            congregation_id = data.get("congregationId")
+        else:
+            church_id = SecurityUtils.get_effective_church_id()
+            if not church_id:
+                raise BusinessException("Selecione a Igreja para o membro.")
+            congregation_id = TenantContext.get_current_congregation_id() or data.get("congregationId")
+
         member = Member.objects.create(
             organization_id=TenantContext.get_current_tenant(),
-            church_id=data["churchId"],
-            congregation_id=data.get("congregationId"),
+            church_id=church_id,
+            congregation_id=congregation_id,
             name=data["name"],
             email=data.get("email"), phone=data.get("phone"), rg=data.get("rg"), cpf=data.get("cpf"),
             birth_date=data.get("birthDate"), gender=data.get("gender"),

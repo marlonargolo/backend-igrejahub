@@ -3,6 +3,7 @@ from apps.common.exceptions import BusinessException, ResourceNotFoundException
 from apps.common.pagination import paginate
 from apps.common.permissions import HasPermission
 from apps.common.responses import api_success
+from apps.common.security import SecurityUtils
 from apps.common.tenant import TenantContext
 from apps.common.views import BaseAPIView
 
@@ -39,9 +40,19 @@ class CongregationListView(BaseAPIView):
         serializer = CreateCongregationSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
+
+        if SecurityUtils.can_view_all():
+            church_id = data.get("churchId")
+            if not church_id:
+                raise BusinessException("Selecione a Igreja para a congregação.")
+        else:
+            church_id = SecurityUtils.get_effective_church_id()
+            if not church_id:
+                raise BusinessException("Selecione a Igreja para a congregação.")
+
         congregation = Congregation.objects.create(
             organization_id=TenantContext.get_current_tenant(),
-            church_id=data["churchId"],
+            church_id=church_id,
             name=data["name"],
             city=data.get("city"),
             state=data.get("state"),

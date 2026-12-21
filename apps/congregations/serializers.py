@@ -38,7 +38,7 @@ class CongregationDto(serializers.ModelSerializer):
 
 
 class CreateCongregationSerializer(serializers.Serializer):
-    churchId = serializers.IntegerField()
+    churchId = serializers.IntegerField(required=False, allow_null=True)
     name = serializers.CharField()
     city = serializers.CharField(required=False, allow_null=True, allow_blank=True)
     state = serializers.CharField(required=False, allow_null=True, allow_blank=True)

@@ -112,15 +112,14 @@ def _documents_count(organization_id, church_id):
 
 
 def _open_support_tickets(organization_id, church_id):
-    """Forward-reference: apps.support ainda está em construção. Assume
-    SupportTicket(organization_id, church_id, status) com status 'OPEN'
-    identificando tickets em aberto."""
+    """apps.support.models.SupportTicket: status default 'ABERTO' (fechado é
+    'FECHADO')."""
     try:
         from apps.support.models import SupportTicket
     except ImportError:
         return 0
 
-    qs = SupportTicket.objects.filter(organization_id=organization_id, status="OPEN")
+    qs = SupportTicket.objects.filter(organization_id=organization_id, status="ABERTO")
     if church_id is not None:
         qs = qs.filter(church_id=church_id)
     return qs.count()
