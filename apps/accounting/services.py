@@ -210,13 +210,16 @@ def post_journal_entry(entry):
     return entry
 
 
-def cancel_journal_entry(entry):
+def cancel_journal_entry(entry, reason=None):
     if entry.status == "CANCELLED":
         raise BusinessException("Este lançamento já está cancelado")
     old_status = entry.status
     entry.status = "CANCELLED"
     entry.save(update_fields=["status"])
-    log_action("CANCEL_JOURNAL_ENTRY", "JOURNAL_ENTRY", entry.id, {"status": old_status}, {"status": "CANCELLED"})
+    log_action(
+        "CANCEL_JOURNAL_ENTRY", "JOURNAL_ENTRY", entry.id,
+        {"status": old_status}, {"status": "CANCELLED", "reason": reason},
+    )
     return entry
 
 
@@ -224,13 +227,16 @@ def cancel_journal_entry(entry):
 # Reports
 # ---------------------------------------------------------------------------
 
-def get_trial_balance(organization_id, start_date, end_date):
+def get_trial_balance(organization_id, as_of_date):
+    """Saldo acumulado de todas as contas (lançamentos POSTED) desde o
+    início até `as_of_date` (contrato real do frontend: um único parâmetro
+    `date`, não um intervalo) — formato exigido por
+    accounting.service.ts::TrialBalanceEntry."""
     qs = (
         JournalEntryLine.objects.filter(
             journal_entry__organization_id=organization_id,
             journal_entry__status="POSTED",
-            journal_entry__entry_date__gte=start_date,
-            journal_entry__entry_date__lte=end_date,
+            journal_entry__entry_date__lte=as_of_date,
         )
         .values("account_id", "account__code", "account__name")
         .annotate(total_debit=Sum("debit_cents"), total_credit=Sum("credit_cents"))
@@ -241,6 +247,8 @@ def get_trial_balance(organization_id, start_date, end_date):
             "accountId": row["account_id"],
             "accountCode": row["account__code"],
             "accountName": row["account__name"],
+            "debitCents": row["total_debit"] or 0,
+            "creditCents": row["total_credit"] or 0,
             "balanceCents": (row["total_debit"] or 0) - (row["total_credit"] or 0),
         }
         for row in qs
@@ -276,27 +284,27 @@ def _account_balances(organization_id, account_types, date_filter):
     return results
 
 
-def get_income_statement(organization_id, start_date, end_date):
+def get_income_statement(organization_id, date_from, date_to):
+    """Formato exigido por accounting.service.ts::IncomeStatement (apenas
+    totais, snake_case)."""
     date_filter = {
-        "journal_entry__entry_date__gte": start_date,
-        "journal_entry__entry_date__lte": end_date,
+        "journal_entry__entry_date__gte": date_from,
+        "journal_entry__entry_date__lte": date_to,
     }
     revenues = _account_balances(organization_id, ["REVENUE"], date_filter)
     expenses = _account_balances(organization_id, ["EXPENSE"], date_filter)
     total_revenue = sum(r["amountCents"] for r in revenues)
     total_expense = sum(e["amountCents"] for e in expenses)
     return {
-        "startDate": start_date,
-        "endDate": end_date,
-        "revenues": revenues,
-        "expenses": expenses,
-        "totalRevenueCents": total_revenue,
-        "totalExpenseCents": total_expense,
-        "netIncomeCents": total_revenue - total_expense,
+        "revenue_cents": total_revenue,
+        "expense_cents": total_expense,
+        "result_cents": total_revenue - total_expense,
     }
 
 
 def get_balance_sheet(organization_id, as_of_date):
+    """Formato exigido por accounting.service.ts::BalanceSheet (apenas
+    totais, snake_case)."""
     date_filter = {"journal_entry__entry_date__lte": as_of_date}
     assets = _account_balances(organization_id, ["ASSET"], date_filter)
     liabilities = _account_balances(organization_id, ["LIABILITY"], date_filter)
@@ -305,13 +313,9 @@ def get_balance_sheet(organization_id, as_of_date):
     total_liabilities = sum(l["amountCents"] for l in liabilities)
     total_equity = sum(e["amountCents"] for e in equity)
     return {
-        "asOfDate": as_of_date,
-        "assets": assets,
-        "liabilities": liabilities,
-        "equity": equity,
-        "totalAssetsCents": total_assets,
-        "totalLiabilitiesCents": total_liabilities,
-        "totalEquityCents": total_equity,
+        "assets_cents": total_assets,
+        "liabilities_cents": total_liabilities,
+        "equity_cents": total_equity,
     }
 
 
@@ -323,7 +327,7 @@ def get_overview(organization_id):
     from django.utils import timezone
 
     today = timezone.localdate()
-    trial_balance = get_trial_balance(organization_id, today.replace(day=1), today)
+    trial_balance = get_trial_balance(organization_id, today)
     trial_balance_total = sum(row["balanceCents"] for row in trial_balance)
 
     return {

@@ -161,7 +161,7 @@ class JournalEntryCancelView(BaseAPIView):
             entry = services.get_journal_entries_queryset(TenantContext.get_current_tenant()).get(id=pk)
         except JournalEntry.DoesNotExist:
             raise ResourceNotFoundException("JournalEntry", pk)
-        entry = services.cancel_journal_entry(entry)
+        entry = services.cancel_journal_entry(entry, request.data.get("reason"))
         return api_success(JournalEntryDto(entry).data)
 
 
@@ -218,30 +218,40 @@ class AccountingPeriodReopenView(BaseAPIView):
 # ---------------------------------------------------------------------------
 
 class TrialBalanceView(BaseAPIView):
+    """Contrato real do frontend (accounting.service.ts::getTrialBalance):
+    um único parâmetro `date`, resposta é um array puro (não envelope de
+    paginação)."""
+
     permission_classes = [HasPermission("ACCOUNTING_REPORT")]
 
     def get(self, request):
-        start_date = _require_date_param(request, "startDate")
-        end_date = _require_date_param(request, "endDate")
-        data = services.get_trial_balance(TenantContext.get_current_tenant(), start_date, end_date)
+        as_of_date = _require_date_param(request, "date")
+        data = services.get_trial_balance(TenantContext.get_current_tenant(), as_of_date)
         return api_success(data)
 
 
 class IncomeStatementView(BaseAPIView):
+    """Contrato real do frontend (accounting.service.ts::getIncomeStatement):
+    parâmetros `date_from`/`date_to` (snake_case), resposta apenas com
+    totais em snake_case."""
+
     permission_classes = [HasPermission("ACCOUNTING_REPORT")]
 
     def get(self, request):
-        start_date = _require_date_param(request, "startDate")
-        end_date = _require_date_param(request, "endDate")
-        data = services.get_income_statement(TenantContext.get_current_tenant(), start_date, end_date)
+        date_from = _require_date_param(request, "date_from")
+        date_to = _require_date_param(request, "date_to")
+        data = services.get_income_statement(TenantContext.get_current_tenant(), date_from, date_to)
         return api_success(data)
 
 
 class BalanceSheetView(BaseAPIView):
+    """Contrato real do frontend (accounting.service.ts::getBalanceSheet):
+    um único parâmetro `date`, resposta apenas com totais em snake_case."""
+
     permission_classes = [HasPermission("ACCOUNTING_REPORT")]
 
     def get(self, request):
-        as_of_date = _require_date_param(request, "asOfDate")
+        as_of_date = _require_date_param(request, "date")
         data = services.get_balance_sheet(TenantContext.get_current_tenant(), as_of_date)
         return api_success(data)
 
