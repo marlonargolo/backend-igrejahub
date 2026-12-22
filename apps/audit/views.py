@@ -52,11 +52,12 @@ class AuditLogListView(BaseAPIView):
         if entity_id is not None:
             qs = qs.filter(entity_id=entity_id)
 
-        start_date = _parse_datetime(request.query_params.get("startDate"))
+        # Contrato real do frontend (admin.service.ts::auditLogs): dateFrom/dateTo.
+        start_date = _parse_datetime(request.query_params.get("dateFrom"))
         if start_date is not None:
             qs = qs.filter(created_at__gte=start_date)
 
-        end_date = _parse_datetime(request.query_params.get("endDate"))
+        end_date = _parse_datetime(request.query_params.get("dateTo"))
         if end_date is not None:
             qs = qs.filter(created_at__lte=end_date)
 

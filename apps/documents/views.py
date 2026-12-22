@@ -113,6 +113,11 @@ class DocumentListView(BaseAPIView):
 
     def get(self, request):
         qs = get_documents_queryset(TenantContext.get_current_tenant()).order_by("-created_at")
+        # adminService.churchDocuments() (ROOT) filtra por churchId via query param.
+        if SecurityUtils.can_view_all():
+            church_id = request.query_params.get("churchId")
+            if church_id:
+                qs = qs.filter(church_id=church_id)
         return api_success(_paginate_documents(request, qs))
 
     def post(self, request):
