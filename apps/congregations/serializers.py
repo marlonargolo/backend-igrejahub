@@ -43,6 +43,8 @@ class CreateCongregationSerializer(serializers.Serializer):
     city = serializers.CharField(required=False, allow_null=True, allow_blank=True)
     state = serializers.CharField(required=False, allow_null=True, allow_blank=True)
     address = serializers.CharField(required=False, allow_null=True, allow_blank=True)
+    pastorId = serializers.IntegerField(required=False, allow_null=True)
+    status = serializers.ChoiceField(choices=["ACTIVE", "INACTIVE"], required=False)
 
 
 class UpdateCongregationSerializer(serializers.Serializer):
@@ -51,6 +53,7 @@ class UpdateCongregationSerializer(serializers.Serializer):
     state = serializers.CharField(required=False, allow_null=True, allow_blank=True)
     address = serializers.CharField(required=False, allow_null=True, allow_blank=True)
     status = serializers.ChoiceField(choices=["ACTIVE", "INACTIVE"], required=False)
+    pastorId = serializers.IntegerField(required=False, allow_null=True)
 
 
 class CongregationLeaderDto(serializers.ModelSerializer):

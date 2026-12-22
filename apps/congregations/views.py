@@ -57,6 +57,8 @@ class CongregationListView(BaseAPIView):
             city=data.get("city"),
             state=data.get("state"),
             address=data.get("address"),
+            pastor_id=data.get("pastorId"),
+            status=data.get("status", "ACTIVE"),
         )
         return api_success(CongregationDto(congregation).data)
 
@@ -72,7 +74,15 @@ class CongregationDetailView(BaseAPIView):
             raise ResourceNotFoundException("Congregation", pk)
 
     def get(self, request, pk):
-        return api_success(CongregationDto(self._get_object(pk)).data)
+        congregation = self._get_object(pk)
+        data = CongregationDto(congregation).data
+        data["leaders"] = CongregationLeaderDto(
+            CongregationLeader.objects.filter(congregation_id=pk), many=True
+        ).data
+        data["services"] = ServiceScheduleDto(
+            ServiceSchedule.objects.filter(congregation_id=pk), many=True
+        ).data
+        return api_success(data)
 
     def put(self, request, pk):
         if not request.user.has_permission("SETTINGS_UPDATE"):
@@ -80,9 +90,12 @@ class CongregationDetailView(BaseAPIView):
         congregation = self._get_object(pk)
         serializer = UpdateCongregationSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        for field in ["name", "city", "state", "address", "status"]:
+        for field, attr in [
+            ("name", "name"), ("city", "city"), ("state", "state"), ("address", "address"),
+            ("status", "status"), ("pastorId", "pastor_id"),
+        ]:
             if field in serializer.validated_data:
-                setattr(congregation, field, serializer.validated_data[field])
+                setattr(congregation, attr, serializer.validated_data[field])
         congregation.save()
         return api_success(CongregationDto(congregation).data)
 
