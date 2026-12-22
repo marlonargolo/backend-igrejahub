@@ -343,7 +343,7 @@ def confirm_transaction(transaction):
     return transaction
 
 
-def cancel_transaction(transaction):
+def cancel_transaction(transaction, reason=None):
     if transaction.status == "CANCELLED":
         raise BusinessException("Transação já está cancelada.")
 
@@ -357,8 +357,15 @@ def cancel_transaction(transaction):
     transaction.status = "CANCELLED"
     transaction.cancelled_at = timezone.now()
     transaction.save(update_fields=["status", "cancelled_at"])
-    log_action("CANCEL_FINANCIAL_TRANSACTION", "FINANCIAL_TRANSACTION", transaction.id, None, None)
+    log_action("CANCEL_FINANCIAL_TRANSACTION", "FINANCIAL_TRANSACTION", transaction.id, None, {"reason": reason})
     return transaction
+
+
+def delete_transaction(transaction):
+    if transaction.status != "PENDING":
+        raise BusinessException("Não é possível excluir uma transação já confirmada ou cancelada.")
+    log_action("DELETE_FINANCIAL_TRANSACTION", "FINANCIAL_TRANSACTION", transaction.id, None, None)
+    transaction.delete()
 
 
 def save_transaction_attachment(transaction, uploaded_file):

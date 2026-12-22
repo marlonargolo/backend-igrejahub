@@ -187,22 +187,34 @@ class FinancialTransactionDetailView(BaseAPIView):
         transaction = services.update_transaction(transaction, serializer.validated_data)
         return api_success(FinancialTransactionDto(transaction).data)
 
+    def delete(self, request, pk):
+        services.check_permission(request, "FINANCE_UPDATE")
+        transaction = services.get_transaction_or_404(TenantContext.get_current_tenant(), pk)
+        services.delete_transaction(transaction)
+        return api_success()
+
 
 class FinancialTransactionConfirmView(BaseAPIView):
+    """Contrato real do frontend (finance.service.ts::confirm): POST, não
+    PATCH."""
+
     permission_classes = [HasPermission("FINANCE_UPDATE")]
 
-    def patch(self, request, pk):
+    def post(self, request, pk):
         transaction = services.get_transaction_or_404(TenantContext.get_current_tenant(), pk)
         transaction = services.confirm_transaction(transaction)
         return api_success(FinancialTransactionDto(transaction).data)
 
 
 class FinancialTransactionCancelView(BaseAPIView):
+    """Contrato real do frontend (finance.service.ts::cancel): POST com
+    `reason` opcional no corpo, não PATCH."""
+
     permission_classes = [HasPermission("FINANCE_UPDATE")]
 
-    def patch(self, request, pk):
+    def post(self, request, pk):
         transaction = services.get_transaction_or_404(TenantContext.get_current_tenant(), pk)
-        transaction = services.cancel_transaction(transaction)
+        transaction = services.cancel_transaction(transaction, request.data.get("reason"))
         return api_success(FinancialTransactionDto(transaction).data)
 
 
