@@ -140,7 +140,18 @@ class SetUserCongregationsView(BaseAPIView):
 
 
 class SetAccessMainChurchView(BaseAPIView):
-    permission_classes = [HasPermission("USER_CHURCH_TRANSFER")]
+    """GET gated por USER_VIEW (leitura), PUT por USER_CHURCH_TRANSFER
+    (contrato real do frontend: users.service.ts::getAccessMainChurch
+    também lê este mesmo path)."""
+
+    def get_permissions(self):
+        if self.request.method == "GET":
+            return [HasPermission("USER_VIEW")()]
+        return [HasPermission("USER_CHURCH_TRANSFER")()]
+
+    def get(self, request, pk):
+        user = services.get_manageable_user(pk, TenantContext.get_current_tenant())
+        return api_success({"accessMainChurch": user.access_main_church})
 
     def put(self, request, pk):
         user = services.get_manageable_user(pk, TenantContext.get_current_tenant())
