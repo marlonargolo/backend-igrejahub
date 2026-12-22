@@ -6,9 +6,10 @@ from apps.common.security import SecurityUtils
 from apps.common.tenant import TenantContext
 from apps.common.views import BaseAPIView
 
-from .models import Member
+from .models import Member, MemberDocument
 from .serializers import (
     CreateMemberSerializer,
+    MemberDocumentDto,
     MemberDto,
     MemberTransferDto,
     TransferMemberSerializer,
@@ -22,10 +23,19 @@ class MemberListView(BaseAPIView):
 
     def get(self, request):
         qs = get_members_queryset(TenantContext.get_current_tenant())
-        search = request.query_params.get("search")
+        params = request.query_params
+        # churchId/congregationId só filtram de fato para ROOT em modo global:
+        # para quem já está preso a uma Igreja/Congregação, get_members_queryset
+        # já aplicou o escopo correto e não pode ser alargado por query param.
+        if SecurityUtils.can_view_all():
+            if params.get("churchId"):
+                qs = qs.filter(church_id=params["churchId"])
+            if params.get("congregationId"):
+                qs = qs.filter(congregation_id=params["congregationId"])
+        search = params.get("search")
         if search:
             qs = qs.filter(name__icontains=search)
-        status = request.query_params.get("status")
+        status = params.get("status")
         if status:
             qs = qs.filter(status__iexact=status)
         qs = qs.order_by("name")
@@ -104,6 +114,83 @@ class MemberDetailView(BaseAPIView):
         member = self._get(pk)
         member.deleted = True
         member.save(update_fields=["deleted"])
+        return api_success()
+
+
+class MemberAvatarView(BaseAPIView):
+    permission_classes = [HasPermission("MEMBER_UPDATE")]
+
+    def post(self, request, pk):
+        member = get_members_queryset(TenantContext.get_current_tenant()).filter(id=pk).first()
+        if not member:
+            raise ResourceNotFoundException("Member", pk)
+        uploaded_file = request.FILES.get("file")
+        if not uploaded_file:
+            raise BusinessException("Parâmetro obrigatório ausente: 'file'")
+
+        import os
+        import uuid
+
+        from django.conf import settings
+        from django.core.files.storage import default_storage
+
+        ext = os.path.splitext(uploaded_file.name)[1]
+        saved_path = default_storage.save(f"member_avatars/{uuid.uuid4()}{ext}", uploaded_file)
+        member.avatar_url = settings.MEDIA_URL + saved_path
+        member.save(update_fields=["avatar_url"])
+        return api_success({"avatarUrl": member.avatar_url})
+
+
+class MemberDocumentsView(BaseAPIView):
+    permission_classes = [HasPermission("MEMBER_VIEW")]
+
+    def get(self, request, pk):
+        qs = MemberDocument.objects.filter(
+            member_id=pk, organization_id=TenantContext.get_current_tenant()
+        ).order_by("-created_at")
+        return api_success(MemberDocumentDto(qs, many=True).data)
+
+    def post(self, request, pk):
+        if not (request.user.has_permission("ROOT_ACCESS") or request.user.has_permission("MEMBER_UPDATE")):
+            raise BusinessException("Acesso negado", code="ACCESS_DENIED", status=403)
+        member = get_members_queryset(TenantContext.get_current_tenant()).filter(id=pk).first()
+        if not member:
+            raise ResourceNotFoundException("Member", pk)
+        uploaded_file = request.FILES.get("file")
+        if not uploaded_file:
+            raise BusinessException("Parâmetro obrigatório ausente: 'file'")
+        doc_type = request.data.get("documentType") or "OUTROS"
+
+        import uuid
+
+        from django.conf import settings
+        from django.core.files.storage import default_storage
+
+        saved_path = default_storage.save(f"member_documents/{uuid.uuid4()}_{uploaded_file.name}", uploaded_file)
+        document = MemberDocument.objects.create(
+            organization_id=TenantContext.get_current_tenant(),
+            member_id=pk,
+            doc_type=doc_type,
+            file_name=uploaded_file.name,
+            file_url=settings.MEDIA_URL + saved_path,
+            file_type=uploaded_file.content_type,
+            file_size=uploaded_file.size,
+            uploaded_by=request.user.id,
+        )
+        return api_success(MemberDocumentDto(document).data)
+
+
+class MemberDocumentDetailView(BaseAPIView):
+    permission_classes = [HasPermission("MEMBER_UPDATE")]
+
+    def delete(self, request, pk, document_id):
+        try:
+            document = MemberDocument.objects.get(
+                id=document_id, member_id=pk, organization_id=TenantContext.get_current_tenant()
+            )
+        except MemberDocument.DoesNotExist:
+            raise ResourceNotFoundException("MemberDocument", document_id)
+        document.delete()
         return api_success()
 
 

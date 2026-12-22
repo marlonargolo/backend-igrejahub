@@ -56,7 +56,9 @@ class MemberDocument(BaseModel):
     doc_type = models.CharField(max_length=30, choices=DOC_TYPES, default="OUTROS")
     file_name = models.CharField(max_length=255)
     file_url = models.CharField(max_length=500)
+    file_type = models.CharField(max_length=100, null=True, blank=True)
     file_size = models.BigIntegerField(default=0)
+    uploaded_by = models.BigIntegerField(null=True, blank=True)
 
     class Meta:
         db_table = "member_documents"

@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import Member, MemberTransfer
+from .models import Member, MemberDocument, MemberTransfer
 
 
 class MemberDto(serializers.ModelSerializer):
@@ -63,6 +63,24 @@ class CreateMemberSerializer(serializers.Serializer):
 class UpdateMemberSerializer(CreateMemberSerializer):
     churchId = serializers.IntegerField(required=False)
     name = serializers.CharField(required=False)
+
+
+class MemberDocumentDto(serializers.ModelSerializer):
+    memberId = serializers.IntegerField(source="member_id")
+    documentType = serializers.CharField(source="doc_type")
+    fileName = serializers.CharField(source="file_name")
+    fileUrl = serializers.CharField(source="file_url")
+    fileType = serializers.CharField(source="file_type", allow_null=True, required=False)
+    fileSize = serializers.IntegerField(source="file_size")
+    uploadedBy = serializers.IntegerField(source="uploaded_by", allow_null=True, required=False)
+    createdAt = serializers.DateTimeField(source="created_at")
+
+    class Meta:
+        model = MemberDocument
+        fields = [
+            "id", "memberId", "documentType", "fileName", "fileUrl", "fileType",
+            "fileSize", "uploadedBy", "createdAt",
+        ]
 
 
 class TransferMemberSerializer(serializers.Serializer):
