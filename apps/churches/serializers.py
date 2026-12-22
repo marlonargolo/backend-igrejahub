@@ -9,12 +9,13 @@ class ChurchDto(serializers.ModelSerializer):
     pastorId = serializers.IntegerField(source="pastor_id", allow_null=True, required=False)
     planId = serializers.IntegerField(source="plan_id", allow_null=True, read_only=True)
     planName = serializers.SerializerMethodField()
+    createdAt = serializers.DateTimeField(source="created_at")
 
     class Meta:
         model = Church
         fields = [
             "id", "name", "city", "state", "address", "zipCode", "phone", "email",
-            "cnpj", "logoUrl", "status", "pastorId", "planId", "planName",
+            "cnpj", "logoUrl", "status", "pastorId", "planId", "planName", "createdAt",
         ]
 
     def get_planName(self, obj):
@@ -32,6 +33,8 @@ class CreateChurchSerializer(serializers.Serializer):
     cnpj = serializers.CharField(required=False, allow_null=True, allow_blank=True)
     adminEmail = serializers.EmailField()
     adminName = serializers.CharField(required=False, allow_null=True, allow_blank=True)
+    adminPassword = serializers.CharField(required=False, allow_null=True, allow_blank=True)
+    planId = serializers.IntegerField(required=False, allow_null=True)
 
 
 class UpdateChurchSerializer(serializers.Serializer):
@@ -44,3 +47,5 @@ class UpdateChurchSerializer(serializers.Serializer):
     email = serializers.CharField(required=False, allow_null=True, allow_blank=True)
     cnpj = serializers.CharField(required=False, allow_null=True, allow_blank=True)
     logoUrl = serializers.CharField(required=False, allow_null=True, allow_blank=True)
+    status = serializers.ChoiceField(choices=["ACTIVE", "INACTIVE"], required=False)
+    planId = serializers.IntegerField(required=False, allow_null=True)

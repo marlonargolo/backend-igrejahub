@@ -19,6 +19,15 @@ def generate_secure_password(length=14):
     return "".join(secrets.choice(_PASSWORD_ALPHABET) for _ in range(length))
 
 
+def deactivate_church(church):
+    """DELETE /churches/{id} no frontend é um soft-delete: a Igreja some das
+    listagens ativas, mas nunca é apagada de verdade (tem Congregações,
+    Membros etc. dependentes)."""
+    church.status = "INACTIVE"
+    church.save(update_fields=["status"])
+    log_action("DELETE_CHURCH", "CHURCH", church.id, {"status": "ACTIVE"}, {"status": "INACTIVE"})
+
+
 def get_churches_queryset(user, organization_id):
     qs = Church.objects.filter(organization_id=organization_id)
     if SecurityUtils.can_view_all():
@@ -37,6 +46,17 @@ def create_church(organization_id, data):
     if User.objects.filter(email=admin_email).exists():
         raise BusinessException(f"Email já cadastrado: {admin_email}", code="EMAIL_ALREADY_EXISTS")
 
+    plan_id = data.get("planId")
+    if plan_id is not None:
+        from apps.plans.models import Plan
+
+        try:
+            plan = Plan.objects.get(id=plan_id)
+        except Plan.DoesNotExist:
+            raise BusinessException(f"Plano não encontrado: {plan_id}", code="NOT_FOUND", status=404)
+    else:
+        plan = None
+
     church = Church.objects.create(
         organization_id=organization_id,
         name=data["name"],
@@ -47,10 +67,14 @@ def create_church(organization_id, data):
         phone=data.get("phone"),
         email=data.get("email"),
         cnpj=data.get("cnpj"),
+        plan=plan,
     )
 
     admin_name = data.get("adminName") or f"Administrador {church.name}"
-    raw_password = generate_secure_password()
+    # Se o formulário já coletou a senha do administrador, usamos exatamente
+    # essa (é o valor que a tela exibe de volta ao operador); só geramos uma
+    # aleatória quando nenhuma foi informada.
+    raw_password = data.get("adminPassword") or generate_secure_password()
 
     admin = User(
         name=admin_name,

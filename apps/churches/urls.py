@@ -8,6 +8,7 @@ urlpatterns = [
     path("", views.ChurchListView.as_view()),
     path("my", views.MyChurchView.as_view()),
     path("<int:pk>", views.ChurchDetailView.as_view()),
+    path("<int:pk>/logo", views.ChurchLogoView.as_view()),
     path("<int:pk>/congregations", views.ChurchCongregationsView.as_view()),
     path("<int:pk>/plan", views.ChurchPlanView.as_view()),
     path("<int:pk>/status", views.ChurchStatusView.as_view()),

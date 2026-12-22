@@ -10,9 +10,11 @@ from apps.congregations.models import Congregation
 from apps.congregations.serializers import CongregationDto
 from apps.plans.models import Plan
 
+from django.db.models import Q
+
 from .models import Church
 from .serializers import ChurchDto, CreateChurchSerializer, UpdateChurchSerializer
-from .services import create_church, get_churches_queryset
+from .services import create_church, deactivate_church, get_churches_queryset
 
 
 class ChurchListView(BaseAPIView):
@@ -20,6 +22,22 @@ class ChurchListView(BaseAPIView):
 
     def get(self, request):
         qs = get_churches_queryset(request.user, TenantContext.get_current_tenant()).order_by("name")
+        params = request.query_params
+        search = params.get("search")
+        if search:
+            qs = qs.filter(Q(name__icontains=search) | Q(city__icontains=search))
+        if params.get("city"):
+            qs = qs.filter(city__icontains=params["city"])
+        if params.get("state"):
+            qs = qs.filter(state__iexact=params["state"])
+        if params.get("status"):
+            qs = qs.filter(status__iexact=params["status"])
+        if params.get("planId"):
+            qs = qs.filter(plan_id=params["planId"])
+        if params.get("dateFrom"):
+            qs = qs.filter(created_at__gte=params["dateFrom"])
+        if params.get("dateTo"):
+            qs = qs.filter(created_at__lte=params["dateTo"])
         return api_success(paginate(request, qs, ChurchDto))
 
     def post(self, request):
@@ -62,15 +80,64 @@ class ChurchDetailView(BaseAPIView):
         church = self._get_object(request, pk)
         serializer = UpdateChurchSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
         for field, attr in [
             ("name", "name"), ("city", "city"), ("state", "state"), ("address", "address"),
             ("zipCode", "zip_code"), ("phone", "phone"), ("email", "email"), ("cnpj", "cnpj"),
-            ("logoUrl", "logo_url"),
+            ("logoUrl", "logo_url"), ("status", "status"),
         ]:
-            if field in serializer.validated_data:
-                setattr(church, attr, serializer.validated_data[field])
+            if field in data:
+                setattr(church, attr, data[field])
+        if "planId" in data:
+            # Contrato real do frontend: churchesService.update() já manda
+            # planId no mesmo PUT (o endpoint dedicado /plan nunca é chamado).
+            if data["planId"] is None:
+                church.plan = None
+            else:
+                from apps.plans.models import Plan
+
+                try:
+                    church.plan = Plan.objects.get(id=data["planId"])
+                except Plan.DoesNotExist:
+                    raise ResourceNotFoundException("Plan", data["planId"])
         church.save()
         return api_success(ChurchDto(church).data)
+
+    def delete(self, request, pk):
+        if not (request.user.has_permission("ROOT_ACCESS") or request.user.has_permission("SETTINGS_UPDATE")):
+            raise BusinessException("Acesso negado", code="ACCESS_DENIED", status=403)
+        church = self._get_object(request, pk)
+        deactivate_church(church)
+        return api_success()
+
+
+class ChurchLogoView(BaseAPIView):
+    """Contrato real do frontend (churches.service.ts::uploadLogo): POST
+    multipart `file`."""
+
+    permission_classes = [HasPermission("SETTINGS_UPDATE")]
+
+    def post(self, request, pk):
+        qs = get_churches_queryset(request.user, TenantContext.get_current_tenant())
+        try:
+            church = qs.get(id=pk)
+        except Church.DoesNotExist:
+            raise ResourceNotFoundException("Church", pk)
+        uploaded_file = request.FILES.get("file")
+        if not uploaded_file:
+            raise BusinessException("Parâmetro obrigatório ausente: 'file'")
+
+        import os
+        import uuid
+
+        from django.conf import settings
+        from django.core.files.storage import default_storage
+
+        ext = os.path.splitext(uploaded_file.name)[1]
+        saved_path = default_storage.save(f"church_logos/{uuid.uuid4()}{ext}", uploaded_file)
+        church.logo_url = settings.MEDIA_URL + saved_path
+        church.save(update_fields=["logo_url"])
+        return api_success({"logoUrl": church.logo_url})
 
 
 class MyChurchView(BaseAPIView):
