@@ -1,29 +1,32 @@
-FROM maven:3.9.6-eclipse-temurin-21-alpine AS build
+FROM python:3.13-slim AS base
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
 WORKDIR /app
 
-# Copy pom.xml and download dependencies
-COPY pom.xml .
-RUN mvn dependency:go-offline
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libpq5 \
+    && rm -rf /var/lib/apt/lists/*
 
-# Copy source code and build
-COPY src ./src
-RUN mvn clean package -DskipTests
+FROM base AS build
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends build-essential libpq-dev \
+    && rm -rf /var/lib/apt/lists/*
 
-# Runtime image
-FROM eclipse-temurin:21-jre-alpine
-WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
 
-# Create non-root user
-RUN addgroup -S appgroup && adduser -S appuser -G appgroup
+FROM base
+COPY --from=build /install /usr/local
 
-# Copy JAR from build stage
-COPY --from=build /app/target/*.jar app.jar
+COPY . .
 
-# Create uploads directory
-RUN mkdir -p /app/uploads && chown -R appuser:appgroup /app/uploads
-
-USER appuser
+RUN mkdir -p /app/uploads \
+    && useradd --create-home --shell /bin/bash app \
+    && chown -R app:app /app
+USER app
 
 EXPOSE 3000
 
-ENTRYPOINT ["java", "-jar", "app.jar"]
+CMD ["sh", "-c", "python manage.py migrate --noinput && python manage.py seed_initial_data && gunicorn config.wsgi:application --bind 0.0.0.0:${SERVER_PORT:-3000} --workers 3 --timeout 60"]
