@@ -71,6 +71,23 @@ class User(AbstractBaseUser):
     def is_active(self):
         return self.active
 
+    @property
+    def is_staff(self):
+        """Gate de acesso ao /admin/ nativo do Django: só ROOT entra, usando
+        o mesmo sistema de permissões próprio (não o auth.Permission do
+        Django, que esta app não usa)."""
+        return self.is_root()
+
+    @property
+    def is_superuser(self):
+        return self.is_root()
+
+    def has_perm(self, perm, obj=None):
+        return self.is_root()
+
+    def has_module_perms(self, app_label):
+        return self.is_root()
+
     def is_locked(self):
         return self.locked_until is not None and self.locked_until > timezone.now()
 

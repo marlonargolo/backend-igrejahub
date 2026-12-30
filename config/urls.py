@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.contrib import admin
 from django.urls import include, path, re_path
 from django.views.static import serve
 
@@ -6,6 +7,7 @@ handler404 = "apps.common.exceptions.django_404_handler"
 handler500 = "apps.common.exceptions.django_500_handler"
 
 urlpatterns = [
+    path("admin/", admin.site.urls),
     path("api/auth/", include("apps.authentication.urls")),
     path("api/users/", include("apps.users.urls")),
     path("api/roles/", include("apps.roles.urls")),
