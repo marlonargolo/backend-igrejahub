@@ -189,6 +189,11 @@ REST_FRAMEWORK = {
     "EXCEPTION_HANDLER": "apps.common.exceptions.api_exception_handler",
     "DATETIME_FORMAT": "%Y-%m-%dT%H:%M:%S.%f",
     "DATE_FORMAT": "%Y-%m-%d",
+    # Sem isso, todo DecimalField (price, latitude/longitude, amount,
+    # depreciationRate etc.) sai como string no JSON ("49.90" em vez de
+    # 49.90) — o frontend trata esses campos como number (ex.: p.price
+    # .toFixed(2) em Igrejas.tsx), e string não tem .toFixed().
+    "COERCE_DECIMAL_TO_STRING": False,
 }
 
 # JWT — mesmas durações do backend anterior (JWT_ACCESS_EXPIRATION em

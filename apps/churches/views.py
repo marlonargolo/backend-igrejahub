@@ -141,15 +141,26 @@ class ChurchLogoView(BaseAPIView):
 
 
 class MyChurchView(BaseAPIView):
+    """Contrato real do frontend (AppContext.tsx/ChurchSelection.tsx): esse
+    endpoint sempre devolve uma LISTA de Igrejas (não uma única) — é a tela
+    pós-login de "escolha sua Igreja". ROOT vê todas as Igrejas da
+    organização; os demais veem a própria Igreja, mais quaisquer outras
+    com acesso explícito via UserChurchAccess (admin multi-Igreja)."""
+
     def get(self, request):
-        church_id = SecurityUtils.get_effective_church_id() or request.user.church_id
-        if church_id is None:
-            raise BusinessException("Seu usuário não está vinculado a nenhuma Igreja.")
-        try:
-            church = Church.objects.get(id=church_id, organization_id=TenantContext.get_current_tenant())
-        except Church.DoesNotExist:
-            raise ResourceNotFoundException("Church", church_id)
-        return api_success(ChurchDto(church).data)
+        organization_id = TenantContext.get_current_tenant()
+        if SecurityUtils.can_view_all():
+            qs = Church.objects.filter(organization_id=organization_id).order_by("name")
+        else:
+            from apps.users.models import UserChurchAccess
+
+            church_ids = set(
+                UserChurchAccess.objects.filter(user_id=request.user.id).values_list("church_id", flat=True)
+            )
+            if request.user.church_id:
+                church_ids.add(request.user.church_id)
+            qs = Church.objects.filter(id__in=church_ids, organization_id=organization_id).order_by("name")
+        return api_success(ChurchDto(qs, many=True).data)
 
 
 class ChurchCongregationsView(BaseAPIView):
