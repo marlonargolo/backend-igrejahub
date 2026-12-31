@@ -15,6 +15,12 @@ class UserManager(models.Manager):
         user.save(using=self._db)
         return user
 
+    def get_by_natural_key(self, email):
+        """Exigido pelo ModelBackend.authenticate() do Django (usado pelo
+        login do /admin/) — nossa API REST nunca passava por aqui, só
+        validava o JWT, então essa lacuna nunca tinha aparecido antes."""
+        return self.get(**{self.model.USERNAME_FIELD: email})
+
 
 class User(AbstractBaseUser):
     name = models.CharField(max_length=200)
