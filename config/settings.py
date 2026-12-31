@@ -10,6 +10,7 @@ mesma lógica de multi-tenant/permissões.
 import os
 from datetime import timedelta
 from pathlib import Path
+from urllib.parse import quote as url_quote
 
 from dotenv import load_dotenv
 
@@ -138,7 +139,11 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 _redis_password = env("REDIS_PASSWORD", "")
-_redis_auth = f":{_redis_password}@" if _redis_password else ""
+# A senha (gerada via `openssl rand -base64 32`) pode conter "/", "+" etc,
+# que quebram o parsing da URL se não forem escapados — foi exatamente
+# isso que corrompeu a conexão em produção (ValueError: Port could not be
+# cast to integer value as '<pedaço da senha>').
+_redis_auth = f":{url_quote(_redis_password, safe='')}@" if _redis_password else ""
 REDIS_URL = f"redis://{_redis_auth}{env('REDIS_HOST', 'localhost')}:{env('REDIS_PORT', '6379')}/0"
 
 CACHES = {
