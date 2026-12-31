@@ -8,6 +8,7 @@ urlpatterns = [
     path("accounts/by-unit", views.FinancialAccountByUnitView.as_view()),
     path("accounts/<int:pk>", views.FinancialAccountDetailView.as_view()),
     path("categories", views.FinancialCategoryListView.as_view()),
+    path("categories/active", views.FinancialCategoryActiveView.as_view()),
     path("categories/<int:pk>", views.FinancialCategoryDetailView.as_view()),
     path("transactions", views.FinancialTransactionListView.as_view()),
     path("transactions/member/<int:member_id>", views.FinancialTransactionsByMemberView.as_view()),
