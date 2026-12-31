@@ -12,6 +12,7 @@ from datetime import timedelta
 from pathlib import Path
 from urllib.parse import quote as url_quote
 
+from corsheaders.defaults import default_headers
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -217,6 +218,18 @@ CORS_ALLOWED_ORIGINS = [
     ).split(",") if o.strip()
 ]
 CORS_ALLOW_CREDENTIALS = True
+
+# Headers customizados que o http.ts do frontend manda em toda requisição
+# para resolver o contexto de tenant (ROOT global/filtrado, Igreja,
+# Congregação) — sem isso o preflight OPTIONS falha no navegador (curl
+# nunca passa por preflight, por isso isso nunca apareceu nos testes via
+# curl feitos até agora) e TODA requisição autenticada é bloqueada pelo
+# próprio navegador antes de sequer sair para o servidor.
+CORS_ALLOW_HEADERS = list(default_headers) + [
+    "x-root-mode",
+    "x-church-id",
+    "x-congregation-id",
+]
 
 # O /admin/ nativo do Django usa sessão/cookie (não JWT), então precisa do
 # CSRF_TRUSTED_ORIGINS — reaproveita as mesmas origens do CORS. Necessário
