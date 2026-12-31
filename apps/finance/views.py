@@ -101,6 +101,18 @@ class FinancialCategoryListView(BaseAPIView):
         return api_success(FinancialCategoryDto(category).data)
 
 
+class FinancialCategoryActiveView(BaseAPIView):
+    permission_classes = [HasPermission("FINANCE_VIEW")]
+
+    def get(self, request):
+        qs = services.get_categories_queryset(TenantContext.get_current_tenant()).filter(active=True)
+        category_type = request.query_params.get("type")
+        if category_type:
+            qs = qs.filter(type=category_type)
+        qs = qs.order_by("name")
+        return api_success(FinancialCategoryDto(qs, many=True).data)
+
+
 class FinancialCategoryDetailView(BaseAPIView):
     permission_classes = [HasPermission("FINANCE_VIEW")]
 

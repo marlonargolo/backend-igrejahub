@@ -10,7 +10,9 @@ mesma lógica de multi-tenant/permissões.
 import os
 from datetime import timedelta
 from pathlib import Path
+from urllib.parse import quote as url_quote
 
+from corsheaders.defaults import default_headers
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -43,8 +45,11 @@ else:
 ALLOWED_HOSTS = env("ALLOWED_HOSTS", "*").split(",")
 
 INSTALLED_APPS = [
+    "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
+    "django.contrib.sessions",
+    "django.contrib.messages",
     "django.contrib.staticfiles",
     "rest_framework",
     "rest_framework_simplejwt",
@@ -76,8 +81,14 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "django.middleware.common.CommonMiddleware",
+    # Sessions/auth/messages só existem pro /admin/ nativo do Django — a API
+    # REST em si continua 100% stateless via JWT (BlacklistAwareJWTAuthentication).
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django.contrib.messages.middleware.MessageMiddleware",
     "apps.common.middleware.RequestLoggingMiddleware",
 ]
 
@@ -91,6 +102,8 @@ TEMPLATES = [
         "OPTIONS": {
             "context_processors": [
                 "django.template.context_processors.request",
+                "django.contrib.auth.context_processors.auth",
+                "django.contrib.messages.context_processors.messages",
             ],
         },
     },
@@ -127,7 +140,11 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 _redis_password = env("REDIS_PASSWORD", "")
-_redis_auth = f":{_redis_password}@" if _redis_password else ""
+# A senha (gerada via `openssl rand -base64 32`) pode conter "/", "+" etc,
+# que quebram o parsing da URL se não forem escapados — foi exatamente
+# isso que corrompeu a conexão em produção (ValueError: Port could not be
+# cast to integer value as '<pedaço da senha>').
+_redis_auth = f":{url_quote(_redis_password, safe='')}@" if _redis_password else ""
 REDIS_URL = f"redis://{_redis_auth}{env('REDIS_HOST', 'localhost')}:{env('REDIS_PORT', '6379')}/0"
 
 CACHES = {
@@ -146,6 +163,12 @@ USE_I18N = True
 USE_TZ = True
 
 STATIC_URL = "static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
+STORAGES = {
+    "staticfiles": {
+        "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
+    },
+}
 
 # Uploads — equivalente ao `file:/app/uploads/` servido em `/uploads/**`
 # pelo backend Java (application.yml `web.resources.static-locations`).
@@ -167,6 +190,11 @@ REST_FRAMEWORK = {
     "EXCEPTION_HANDLER": "apps.common.exceptions.api_exception_handler",
     "DATETIME_FORMAT": "%Y-%m-%dT%H:%M:%S.%f",
     "DATE_FORMAT": "%Y-%m-%d",
+    # Sem isso, todo DecimalField (price, latitude/longitude, amount,
+    # depreciationRate etc.) sai como string no JSON ("49.90" em vez de
+    # 49.90) — o frontend trata esses campos como number (ex.: p.price
+    # .toFixed(2) em Igrejas.tsx), e string não tem .toFixed().
+    "COERCE_DECIMAL_TO_STRING": False,
 }
 
 # JWT — mesmas durações do backend anterior (JWT_ACCESS_EXPIRATION em
@@ -190,6 +218,29 @@ CORS_ALLOWED_ORIGINS = [
     ).split(",") if o.strip()
 ]
 CORS_ALLOW_CREDENTIALS = True
+
+# Headers customizados que o http.ts do frontend manda em toda requisição
+# para resolver o contexto de tenant (ROOT global/filtrado, Igreja,
+# Congregação) — sem isso o preflight OPTIONS falha no navegador (curl
+# nunca passa por preflight, por isso isso nunca apareceu nos testes via
+# curl feitos até agora) e TODA requisição autenticada é bloqueada pelo
+# próprio navegador antes de sequer sair para o servidor.
+CORS_ALLOW_HEADERS = list(default_headers) + [
+    "x-root-mode",
+    "x-church-id",
+    "x-congregation-id",
+]
+
+# O /admin/ nativo do Django usa sessão/cookie (não JWT), então precisa do
+# CSRF_TRUSTED_ORIGINS — reaproveita as mesmas origens do CORS. Necessário
+# porque o Django 4+ valida o header Origin/Referer do POST contra essa
+# lista quando o site roda atrás de um proxy reverso (Nginx) em HTTPS.
+CSRF_TRUSTED_ORIGINS = CORS_ALLOWED_ORIGINS
+
+# O Nginx já manda X-Forwarded-Proto: https (ver location /admin/ e /
+# do site) — sem isso o Django acha que a requisição chegou em HTTP puro
+# (o gunicorn interno não fala TLS) e a validação de HTTPS do CSRF falha.
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 FRONTEND_URL = env("FRONTEND_URL", "http://localhost:5000")
 ROOT_EMAIL = env("ROOT_EMAIL", "admin@igrejahub.com")

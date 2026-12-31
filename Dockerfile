@@ -29,4 +29,4 @@ USER app
 
 EXPOSE 3000
 
-CMD ["sh", "-c", "python manage.py migrate --noinput && python manage.py seed_initial_data && gunicorn config.wsgi:application --bind 0.0.0.0:${SERVER_PORT:-3000} --workers 3 --timeout 60"]
+CMD ["sh", "-c", "python manage.py collectstatic --noinput && python manage.py migrate --noinput && python manage.py seed_initial_data && gunicorn config.wsgi:application --bind 0.0.0.0:${SERVER_PORT:-3000} --workers 3 --timeout 60"]
