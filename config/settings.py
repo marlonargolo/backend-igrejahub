@@ -208,6 +208,17 @@ CORS_ALLOWED_ORIGINS = [
 ]
 CORS_ALLOW_CREDENTIALS = True
 
+# O /admin/ nativo do Django usa sessão/cookie (não JWT), então precisa do
+# CSRF_TRUSTED_ORIGINS — reaproveita as mesmas origens do CORS. Necessário
+# porque o Django 4+ valida o header Origin/Referer do POST contra essa
+# lista quando o site roda atrás de um proxy reverso (Nginx) em HTTPS.
+CSRF_TRUSTED_ORIGINS = CORS_ALLOWED_ORIGINS
+
+# O Nginx já manda X-Forwarded-Proto: https (ver location /admin/ e /
+# do site) — sem isso o Django acha que a requisição chegou em HTTP puro
+# (o gunicorn interno não fala TLS) e a validação de HTTPS do CSRF falha.
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
 FRONTEND_URL = env("FRONTEND_URL", "http://localhost:5000")
 ROOT_EMAIL = env("ROOT_EMAIL", "admin@igrejahub.com")
 ROOT_PASSWORD = env("ROOT_PASSWORD", "Root@2024#Secure")
